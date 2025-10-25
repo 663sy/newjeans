@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>诡秘途径匹配测试 V1.1</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            background-color: #f0f2f5;
+            color: #333;
+            max-width: 800px;
+            margin: 20px auto;
+            padding: 0 10px;
+        }
+        .container {
+            background-color: #ffffff;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .question-block {
+            background-color: #fdfdfd;
+            border: 1px solid #e1e1e1;
+            border-radius: 5px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .question-text {
+            font-size: 1.15em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #34495e;
+        }
+        .options-container {
+            display: flex;
+            flex-direction: column;
+        }
+        .options-container label {
+            padding: 12px;
+            margin: 4px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-left 0.2s;
+            border: 1px solid #eee;
+            border-left: 4px solid #eee;
+        }
+        .options-container label:hover {
+            background-color: #ecf0f1;
+        }
+        .options-container input[type="radio"] {
+            margin-right: 12px;
+            appearance: none;
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #3498db;
+            border-radius: 50%;
+            vertical-align: middle;
+            position: relative;
+            top: -2px;
+        }
+        .options-container input[type="radio"]:checked {
+            background-color: #3498db;
+            border: 2px solid #3498db;
+        }
+        .options-container input[type="radio"]:checked::after {
+            content: '';
+            display: block;
+            width: 6px;
+            height: 6px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .options-container label:has(input[type="radio"]:checked) {
+             background-color: #f4f9ff;
+             border-left: 4px solid #3498db;
+        }
+        #submit-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s, box-shadow 0.3s;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+        #submit-btn:hover {
+            background: linear-gradient(145deg, #2980b9, #3498db);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+        #results-container {
+            display: none; /* 初始隐藏 */
+        }
+        #result-label {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #e74c3c;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        /* 【V1.1 新增】途径描述框样式 */
+        #result-description {
+            background-color: #fdfaf6;
+            border: 1px solid #f3e5d8;
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin: -10px 0 25px 0;
+            font-size: 1.05em;
+        }
+        #result-description h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #d35400;
+        }
+
+        .result-list-item {
+            margin-bottom: 12px;
+        }
+        .result-bar-container {
+            height: 28px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #bdc3c7;
+        }
+        .result-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #5dade2);
+            transition: width 1s ease-out;
+            white-space: nowrap;
+            overflow: visible;
+        }
+        .result-bar-text {
+            padding: 0 10px;
+            line-height: 28px;
+            font-weight: bold;
+            color: white;
+            font-size: 0.95em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        /* 为第一名设置特殊颜色 */
+        .result-list-item:first-child .result-bar {
+             background: linear-gradient(90deg, #e74c3c, #f1c40f);
+        }
+        /* 为第二名设置特殊颜色 */
+        .result-list-item:nth-child(2) .result-bar {
+             background: linear-gradient(90deg, #2980b9, #3498db);
+        }
+        /* 为第三名设置特殊颜色 */
+        .result-list-item:nth-child(3) .result-bar {
+             background: linear-gradient(90deg, #27ae60, #2ecc71);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="intro-container">
+        <h1>诡秘途径匹配测试 V1.1</h1>
+        <p>本项目基于我们（您与Gemini）共同设计的诡秘之主途径原型框架。请回答以下30个问题，以了解您的“人格画像”最接近哪一条（或几条）途径。</p>
+        <p>所有计算均在您的本地浏览器中完成，不会上传任何数据。<strong>请务必回答所有问题，否则无法提交。</strong></p>
+    </div>
+
+    <div class="container" id="quiz-container">
+        </div>
+    
+    <div class="container" id="submit-container">
+         <button id="submit-btn">提交并查看结果</button>
+    </div>
+
+    <div class="container" id="results-container">
+        <h2>您的测试结果</h2>
+        <div id="result-label">
+            </div>
+
+        <div id="result-description">
+            </div>
+
+        <div id="result-list">
+            </div>
+    </div>
+
+    <script>
+        // ----------------------------------------------------
+        // 1. 途径数据库 (13种)
+        // ----------------------------------------------------
+        const pathways = {
+            seer: "诡秘侍者 (Seer)",
+            audience: "观众 (Audience)",
+            marauder: "偷盗者 (Marauder)",
+            apprentice: "学徒 (Apprentice)",
+            sailor: "水手 (Sailor)",
+            hunter: "猎人 (Hunter)",
+            lawyer: "律师 (Lawyer)",
+            singer: "歌颂者 (Singer)",
+            sleepless: "不眠者 (Sleepless)",
+            monster: "怪物 (Monster)",
+            suppliant: "窥秘人 (Suppliant)",
+            savager: "通识者 (Savager)",
+            assassin: "刺客 (Assassin)"
+        };
+
+        // ----------------------------------------------------
+        // 【V1.1 新增】途径特质描述数据库
+        // ----------------------------------------------------
+        const pathwayDescriptions = {
+            seer: "您是天生的“导演”和“操纵者”。您不喜欢正面冲突，更享受隐藏在幕后，通过信息差和精妙的布局（剧本）来掌控全局。您是秘密的观察者，也是奇迹的创造者。",
+            audience: "您是完美的“心理学家”和“共情者”。您拥有超凡的洞察力，能轻易看穿他人的情绪和真实想法。您不喜欢成为焦点，但擅长在不知不觉中“引导”他人，是最好的倾听者和安抚者。",
+            marauder: "您是“规则的漏洞利用者”和“欺诈师”。您天生反叛，以戏耍和欺骗“聪明人”为乐。您是极致的机会主义者，总能发现系统的捷径，并从中“窃取”自己的利益和乐趣。",
+            apprentice: "您是“行走的百科全书”和“技术宅”。您对知识（尤其是新奇、奥秘的知识）有着无限的渴求。您是最好的“技术顾问”，擅长通过学习、记录和复制来解决问题。",
+            sailor: "您是“征服者”和“领袖”。（通往“暴君”）您崇尚绝对的力量和威严，性格直接、霸道。您喜欢用最正面的、压倒性的力量（和风暴）来摧毁敌人，建立自己的权威。",
+            hunter: "您是“战争艺术家”和“阴谋家”。（通往“红祭司”）您天生“好斗”，享受战斗和竞争的快感。您擅长“挑衅”敌人，在混乱和冲突中制造机会，并最终成为胜利者。",
+            lawyer: "您是“秩序的定义者”。（通往“黑皇帝”）您不只是遵守规则，您热衷于“制定”和“利用”规则。您是天生的官僚主义者，擅长在秩序的框架内，通过扭曲和贿赂规则来达成目的。",
+            singer: "您是“守护者”和“奉献者”。（通往“太阳”）您内心充满光明和善意，无法容忍他人受苦。您最大的力量来源于“守护”和“关爱”，是团队中最值得信赖的伙伴和治疗者。",
+            sleepless: "您是“永恒的守夜人”。（通住“黑夜”）您天生警惕、自律，是秘密的最佳保守者。您习惯隐藏在黑暗中，用层层戒律和封印来对抗混乱，是秩序的坚定维护者。",
+            monster: "您是“命运的观察者”。您相信“宿命”，行事随性，有时显得消极。您能感知到命运的轨迹，但也因此更容易被“命运”所捉弄，是天生的占卜者。",
+            suppliant: "您是“禁忌的探索者”。（通往“倒吊人”）您对神秘学和古老历史有着病态的渴求。您不惜代价（包括疯狂）来换取知识，是天生的研究员和“窥秘人”。",
+            savager: "您是“原始的本能”。您不相信人类的“规则”或“道德”，只遵从弱肉强食的自然丛林法则。您的力量来源于最纯粹的身体和野性，是天生的“战士”和“幸存者”。",
+            assassin: "您是“魅惑的灾难”。（通往“魔女”）您是天生的“焦点”，擅长利用自己的魅力和欲望来达成目的。您以自我为中心，通过制造痛苦、恐惧和混乱来获取力量。",
+        };
+
+
+        // ----------------------------------------------------
+        // 3. 途径总分 (用于计算百分比) - (无改动)
+        // ----------------------------------------------------
+        const totalPossible = {
+            seer: 20,
+            audience: 14,
+            marauder: 15,
+            apprentice: 18,
+            sailor: 13,
+            hunter: 17,
+            lawyer: 20,
+            singer: 17,
+            sleepless: 15,
+            monster: 12,
+            suppliant: 16,
+            savager: 17,
+            assassin: 17
+        };
+
+        // ----------------------------------------------------
+        // 4. 30个问题 & 150个选项的计分逻辑 (无改动)
+        // ----------------------------------------------------
+        const questions = [
+            { // 1
+                text: "1. 面对一个棘手的、全新的难题，你的第一反应是：",
+                options: [
+                    { text: "制定一个详细的、分步骤的计划，预测所有可能。", scores: { lawyer: 2, sleepless: 1 } },
+                    { text: "寻找规则或系统中的漏洞，看能不能“作弊”或“绕过”它。", scores: { marauder: 2, lawyer: 1 } },
+                    { text: "冲在最前面，用最直接、最有力的方式解决它。", scores: { sailor: 2, hunter: 1 } },
+                    { text: "去图书馆或网上搜集所有相关信息，先学习再行动。", scores: { apprentice: 2, suppliant: 1 } },
+                    { text: "感受我的“直觉”，跟着感觉走，顺应自然的冲动。", scores: { monster: 2, savager: 1 } }
+                ]
+            },
+            { // 2
+                text: "2. 在一个大型社交派对上，你通常会：",
+                options: [
+                    { text: "待在角落，默默观察所有人的互动、关系和情绪变化。", scores: { audience: 2 } },
+                    { text: "成为全场的焦点，享受他人的目光，并施展我的魅力。", scores: { assassin: 2 } },
+                    { text: "照顾那些被冷落的人，确保每个人都感到舒适和被接纳。", scores: { singer: 2 } },
+                    { text: "和该领域最权威/最有知识的人进行深度交谈。", scores: { apprentice: 1, suppliant: 1 } },
+                    { text: "感觉这种场合很无聊，只想尽快回家，或者履行完“职责”就离开。", scores: { sleepless: 2, monster: 1 } }
+                ]
+            },
+            { // 3
+                text: "3. 你如何看待“规则”？",
+                options: [
+                    { text: "规则是社会基石，我来制定和执行它们，确保秩序。", scores: { lawyer: 2 } },
+                    { text: "规则是用来被打破和利用的，那很有趣。", scores: { marauder: 2, hunter: 1 } },
+                    { text: "规则是无常的，我更相信命运、概率和运气。", scores: { monster: 2 } },
+                    { text: "我不关心人类的规则，我只遵从自然的法则。", scores: { savager: 2 } }
+                ]
+            },
+            { // 4
+                text: "4. 你对哪一类知识最感兴趣？",
+                options: [
+                    { text: "心理学、社会学和人类行为。", scores: { audience: 2 } },
+                    { text: "物理、数学、科技和一切“新”知识。", scores: { apprentice: 2 } },
+                    { text: "古老的、被禁止的神秘学、诅咒和仪式。", scores: { suppliant: 2, seer: 1 } },
+                    { text: "法律、政治和权力结构。", scores: { lawyer: 2 } }
+                ]
+            },
+            { // 5
+                text: "5. 当有人当面挑衅你时，你倾向于：",
+                options: [
+                    { text: "用更强的力量和气势正面压倒对方。", scores: { sailor: 2 } },
+                    { text: "感到兴奋，并用计谋和“挑衅”玩回去，让事情变得更“热闹”。", scores: { hunter: 2, marauder: 1 } },
+                    { text: "表面微笑，但暗中记下，在对方最意想不到的时候发起隐秘的报复。", scores: { assassin: 2, sleepless: 1 } },
+                    { text: "试图安抚对方，化解冲突，让大家恢复冷静。", scores: { singer: 2, audience: 1 } }
+                ]
+            },
+            { // 6
+                text: "6. 你认为真正的力量来源于：",
+                options: [
+                    { text: "内心的平静和对他人的守护。", scores: { singer: 2 } },
+                    { text: "对局势的绝对掌控和信息差。", scores: { seer: 2, lawyer: 1 } },
+                    { text: "对他人的欲望和弱点的利用。", scores: { assassin: 2 } },
+                    { text: "对这个世界运行规律的深刻理解。", scores: { suppliant: 2, apprentice: 1 } },
+                    { text: "纯粹的、原始的身体本能。", scores: { savager: 2, monster: 1 } }
+                ]
+            },
+            { // 7
+                text: "7. 你发现了一个可能引发巨大混乱的天大秘密，你会：",
+                options: [
+                    { text: "将它彻底隐藏起来，作为自己关键时刻的底牌，守护这个秘密。", scores: { sleepless: 2, seer: 1 } },
+                    { text: "深入挖掘这个秘密背后的所有联系和历史。", scores: { suppliant: 2, apprentice: 1 } },
+                    { text: "不经意地泄露给A方和B方，看他们斗起来。", scores: { hunter: 2 } },
+                    { text: "想办法用这个秘密“偷”点好处或乐子。", scores: { marauder: 2 } },
+                    { text: "评估这个秘密，并用它来安抚相关人员的情绪，防止恐慌。", scores: { audience: 2 } }
+                ]
+            },
+            { // 8
+                text: "8. 如果必须选择一个“缺点”，你更接近哪一个？",
+                options: [
+                    { text: "过于冲动，喜欢用暴力解决问题。", scores: { sailor: 1, hunter: 1, savager: 1 } },
+                    { text: "太喜欢“作死”，享受在危险边缘试探。", scores: { marauder: 2, hunter: 1 } },
+                    { text: "过于冷漠，倾向于把人当作棋子或数据。", scores: { seer: 1, lawyer: 1, sleepless: 1 } },
+                    { text: "过于随性，相信一切都是“命运的安排”，有时会显得消极。", scores: { monster: 2 } }
+                ]
+            },
+            { // 9
+                text: "9. 你更喜欢哪种氛围？",
+                options: [
+                    { text: "暴风雨的夜晚，在船上对抗巨浪。", scores: { sailor: 2 } },
+                    { text: "安静的深夜，独自在图书馆查阅古籍。", scores: { apprentice: 2, suppliant: 1 } },
+                    { text: "华丽的歌剧院，你隐藏在幕后操纵一切。", scores: { seer: 2 } },
+                    { text: "原始的森林，充满了野性的呼唤。", scores: { savager: 2 } },
+                    { text: "一场盛大的、充满阴谋和魅力的舞会。", scores: { assassin: 2 } }
+                ]
+            },
+            { // 10
+                text: "10. 你如何看待“疯狂”？",
+                options: [
+                    { text: "疯狂是知识的副产品，是探索真相必须支付的代价。", scores: { suppliant: 2 } },
+                    { text: "疯狂是欲望的释放，是人性的一部分，甚至可以是一种工具。", scores: { assassin: 2, hunter: 1 } },
+                    { text: "疯狂是命运的捉弄，是随机且不可避免的。", scores: { monster: 2 } },
+                    { text: "疯狂是秩序的敌人，必须被控制、隐藏或净化。", scores: { lawyer: 1, singer: 1, sleepless: 1 } },
+                    { text: "疯狂是一种情绪，可以被观察、理解和引导。", scores: { audience: 2 } }
+                ]
+            },
+            { // 11
+                text: "11. 你如何看待“死亡”？",
+                options: [
+                    { text: "死亡是所有秘密的终点，是安宁的、永恒的沉眠。", scores: { sleepless: 2 } },
+                    { text: "死亡是一种循环，是自然的一部分，为新生命让路。", scores: { savager: 2, singer: 1 } },
+                    { text: "死亡是值得研究的现象，它隐藏着生命的奥秘。", scores: { suppliant: 1 } },
+                    { text: "死亡是一种必须被战胜的“敌人”或“规则”。", scores: { lawyer: 2 } },
+                    { text: "死亡只是一个状态，一个可以被“欺骗”或“利用”的状态。", scores: { marauder: 2, seer: 1 } }
+                ]
+            },
+            { // 12
+                text: "12. 在团队中，你最不能容忍的是：",
+                options: [
+                    { text: "愚蠢和非理性，凭着“感觉”和“冲动”行事。", scores: { apprentice: 2, seer: 1 } },
+                    { text: "软弱和背叛，在关键时刻退缩。", scores: { sailor: 2, hunter: 1 } },
+                    { text: "混乱和无序，所有人都不按规矩办事。", scores: { lawyer: 2, sleepless: 1 } },
+                    { text: "隐藏秘密，团队成员之间互不信任。", scores: { audience: 1, suppliant: 1 } },
+                    { text: "缺乏同情心，为了利益伤害无辜者。", scores: { singer: 2 } }
+                ]
+            },
+            { // 13
+                text: "13. 你更倾向于在哪种环境下工作？",
+                options: [
+                    { text: "充满竞争和挑战，我需要不断战斗和“赢”。", scores: { hunter: 2 } },
+                    { text: "绝对安静、隐秘的个人空间。", scores: { sleepless: 2, suppliant: 1 } },
+                    { text: "结构清晰、等级森严的组织（由我掌控）。", scores: { lawyer: 2 } },
+                    { text: "充满未知和奥秘，需要不断探索的地方。", scores: { apprentice: 2 } },
+                    { text: "和谐、友善、充满关爱的集体。", scores: { singer: 2 } }
+                ]
+            },
+            { // 14
+                text: "14. 你的“道德底线”是：",
+                options: [
+                    { text: "我没有固定的底线，我的“底线”就是我的“欲望”和“乐趣”。", scores: { assassin: 2 } },
+                    { text: "我的底线是“秩序”，一切破坏秩序的行为都不可接受。", scores: { lawyer: 2 } },
+                    { text: "我的底线是“守护”，绝不伤害我珍视的人和无辜者。", scores: { singer: 2 } },
+                    { text: "我的底线是“公平”，我鄙视一切“特权”和“作弊”。", scores: { hunter: 1 } },
+                    { text: "我的底线是“真实”，我痛恨一切“谎言”和“欺骗”。", scores: { suppliant: 2 } }
+                ]
+            },
+            { // 15
+                text: "15. 如果你必须获得一种超能力，你希望是：",
+                options: [
+                    { text: "操控他人的情绪和思想。", scores: { audience: 2 } },
+                    { text: "看穿事物的本质和规律。", scores: { suppliant: 2 } },
+                    { text: "绝对的力量和身体掌控力。", scores: { savager: 2, sailor: 1 } },
+                    { text: "预知未来和操纵命运。", scores: { monster: 2, seer: 1 } },
+                    { text: "穿梭空间和复制他人的能力。", scores: { apprentice: 2 } }
+                ]
+            },
+            { // 16
+                text: "16. 你认为“历史”是什么？",
+                options: [
+                    { text: "一个任人打扮的小姑娘，是胜利者书写的“剧本”。", scores: { seer: 2 } },
+                    { text: "一堆需要被整理、记录和学习的“数据”。", scores: { apprentice: 2 } },
+                    { text: "一个充满了秘密和诅咒的“宝库”。", scores: { suppliant: 2, sleepless: 1 } },
+                    { text: "一个不断循环的“命运”之轮。", scores: { monster: 2 } },
+                    { text: "一部充满“战争”和“征服”的史诗。", scores: { hunter: 2 } }
+                ]
+            },
+            { // 17
+                text: "17. 面对一个你无法战胜的敌人，你会：",
+                options: [
+                    { text: "暂时撤退，研究对方的弱点和规律，寻找翻盘的机会。", scores: { apprentice: 1, audience: 1 } },
+                    { text: "挑衅对方，激怒对方，使其露出破绽。", scores: { hunter: 2 } },
+                    { text: "假意投降或结盟，成为“寄生者”，从内部窃取对方的力量。", scores: { marauder: 2 } },
+                    { text: "战死也无所谓，这是我的“宿命”。", scores: { monster: 2 } },
+                    { text: "寻找一切可以利用的外力，包括那些“禁忌”的知识或存在。", scores: { suppliant: 2 } }
+                ]
+            },
+            { // 18
+                text: "18. 你更享受以下哪种“快感”？",
+                options: [
+                    { text: "揭开一个复杂谜题，获得知识的快感。", scores: { apprentice: 2 } },
+                    { text: "成功欺骗一个“聪明人”，将其玩弄于股掌的快感。", scores: { marauder: 2 } },
+                    { text: "战胜一个强大对手，证明自己力量的快感。", scores: { sailor: 2 } },
+                    { text: "看到自己的“剧本”完美上演，一切尽在掌握的快感。", scores: { seer: 2 } },
+                    { text: "在混乱和战斗中幸存下来，肾上腺素飙升的快感。", scores: { hunter: 2 } }
+                ]
+            },
+            { // 19
+                text: "19. 你如何看待“他人”？",
+                options: [
+                    { text: "他们是我的“观众”，是我施展魅力的对象。", scores: { assassin: 2 } },
+                    { text: "他们是我的“同伴”，是需要被守护和关爱的对象。", scores: { singer: 2 } },
+                    { text: "他们是我的“羊群”，需要我的“牧养”和“引导”。", scores: { seer: 1 } },
+                    { text: "他们是我的“猎物”，是我的“食物”或“工具”。", scores: { hunter: 1, savager: 1 } },
+                    { text: "他们是我的“病人”，他们的心理和情绪值得研究。", scores: { audience: 2 } }
+                ]
+            },
+            { // 20
+                text: "20. 你认为“世界”的本质是：",
+                options: [
+                    { text: "一个巨大的“舞台”，充满了巧合和戏剧性。", scores: { seer: 2 } },
+                    { text: "一个残酷的“丛林”，弱肉强食是唯一法则。", scores: { savager: 2, hunter: 1 } },
+                    { text: "一个精密的“钟表”，由无数规则和齿轮构成。", scores: { lawyer: 2 } },
+                    { text: "一个无垠的“迷宫”，充满了秘密和陷阱。", scores: { apprentice: 1, suppliant: 1 } },
+                    { text: "一个温暖的“家园”，需要我们共同守护。", scores: { singer: 2 } }
+                ]
+            },
+            { // 21
+                text: "21. 你倾向于如何保守秘密？",
+                options: [
+                    { text: "把它忘掉，或者干脆不去碰它，知道得越少越好。", scores: { audience: 1 } },
+                    { text: "把它藏在最深处，用层层叠叠的“戒律”和“黑暗”来封印。", scores: { sleepless: 2 } },
+                    { text: "把秘密“扭曲”成另一个谎言，让追寻者无功而返。", scores: { lawyer: 2 } },
+                    { text: "把秘密“分享”给一个绝对不会泄密的人——比如一个“死人”。", scores: { assassin: 1 } },
+                    { text: "把秘密“导演”成一场意外，让它以另一种方式“合理”地消失。", scores: { seer: 2 } }
+                ]
+            },
+            { // 22
+                text: "22. 你更喜欢哪种动物的习性？",
+                options: [
+                    { text: "蜘蛛：在暗处结网，等待猎物自投罗网。", scores: { seer: 1, sleepless: 1 } },
+                    { text: "狮子/狼：用绝对的武力和团队协作来统治领地。", scores: { sailor: 2 } },
+                    { text: "变色龙/章鱼：伪装自己，适应环境，用智慧取胜。", scores: { audience: 1 } },
+                    { text: "乌鸦/狐狸：聪明、狡猾，喜欢戏耍和偷窃。", scores: { marauder: 2 } },
+                    { text: "熊/犀牛：原始、野性、依靠本能和蛮力。", scores: { savager: 2 } }
+                ]
+            },
+            { // 23
+                text: "23. 如果让你领导一个项目，你的风格是：",
+                options: [
+                    { text: "像“暴君”一样，用威严和力量迫使所有人服从我的意志。", scores: { sailor: 2 } },
+                    { text: "像“法官”一样，制定严格的KPI和奖惩制度，一切按规则来。", scores: { lawyer: 2 } },
+                    { text: "像“导演”一样，给每个人安排好“剧本”，让他们在不知不觉中完成。", scores: { seer: 2 } },
+                    { text: "像“心理医生”一样，安抚团队情绪，激发每个人的潜力。", scores: { audience: 2 } },
+                    { text: "我不适合领导，我更适合做“技术顾问”或“资料库”。", scores: { apprentice: 2 } }
+                ]
+            },
+            { // 24
+                text: "24. 你如何看待“美”？",
+                options: [
+                    { text: "美是一种“魅惑”他人的工具，是欲望的体现。", scores: { assassin: 2 } },
+                    { text: "美是一种“秩序”，体现在对称、结构和法律条文中。", scores: { lawyer: 2 } },
+                    { text: "美是一种“和谐”，体现在人与人之间的关爱和奉献中。", scores: { singer: 2 } },
+                    { text: "美是一种“知识”，体现在公式的简洁和宇宙的真理中。", scores: { apprentice: 2 } },
+                    { text: "美是一种“戏剧”，体现在冲突、巧合和命运的安排中。", scores: { seer: 2 } }
+                ]
+            },
+            { // 25
+                text: "25. 当你感到压力巨大时，你倾向于：",
+                options: [
+                    { text: "独自一人待在绝对安静、黑暗的地方，整理思绪。", scores: { sleepless: 2 } },
+                    { text: "寻找一个“敌人”或“目标”，通过战斗和征服来释放。", scores: { hunter: 2 } },
+                    { text: "通过安抚他人、帮助他人来获得内心的平静。", scores: { singer: 2 } },
+                    { text: "更加疯狂地投入工作/学习，用知识和逻辑来压倒压力。", scores: { apprentice: 2 } },
+                    { text: "去一个人多的地方（如酒吧、剧院），“观察”他人的喜怒哀乐来分散注意。", scores: { audience: 2 } }
+                ]
+            },
+            { // 26
+                text: "26. 你认为“非凡”最大的代价是什么？",
+                options: [
+                    { text: "失去人性，变得冷酷和非人。", scores: { savager: 1 } },
+                    { text: "失去自由，被知识和秘密所诅咒。", scores: { suppliant: 2 } },
+                    { text: "失去秩序，时刻处于疯狂和失控的边缘。", scores: { assassin: 1 } },
+                    { text: "失去安宁，必须不断战斗和“表演”。", scores: { seer: 1 } },
+                    { text: "失去自我，成为“命运”的奴隶。", scores: { monster: 2 } }
+                ]
+            },
+            { // 27
+                text: "27. 你如何处理“背叛者”？",
+                options: [
+                    { text: "用“法律”公开审判他，使其受到应有的惩罚。", scores: { lawyer: 2 } },
+                    { text: "用“阴谋”和“挑衅”，让他陷入更大的麻烦，自食恶果。", scores: { hunter: 2 } },
+                    { text: "用“诅咒”或“刺杀”，让他死得无声无息。", scores: { assassin: 2 } },
+                    { text: "将其“放逐”，从我的世界里彻底抹除，不再关心。", scores: { sleepless: 1 } },
+                    { text: "“欺骗”他，让他以为得到了原谅，然后在关键时刻利用他。", scores: { marauder: 2, seer: 1 } }
+                ]
+            },
+            { // 28
+                text: "28. 你最强大的“武器”是：",
+                options: [
+                    { text: "我的“身体”和“本能”。", scores: { savager: 2 } },
+                    { text: "我的“大脑”和“知识”。", scores: { apprentice: 2, audience: 1 } },
+                    { text: "我的“伪装”和“演技”。", scores: { seer: 2 } },
+                    { text: "我的“威严”和“规则”。", scores: { lawyer: 2 } },
+                    { text: "我的“魅力”和“欲望”。", scores: { assassin: 2 } }
+                ]
+            },
+            { // 29
+                text: "29. 你认为哪种情感是“多余”的？",
+                options: [
+                    { text: "恐惧：它只会阻碍你前进和战斗。", scores: { sailor: 2, hunter: 1 } },
+                    { text: "同情：它会让你变得软弱，无法做出“理性”的判断。", scores: { lawyer: 1, assassin: 1, savager: 1 } },
+                    { text: "迷信：它会让你放弃思考，屈服于虚无缥缈的“命运”。", scores: { apprentice: 2 } },
+                    { text: "骄傲：它会让你暴露弱点，被人轻易“激怒”。", scores: { hunter: 2 } },
+                    { text: "崇拜：它会让你失去自我，成为他人的“傀儡”。", scores: { marauder: 2 } }
+                ]
+            },
+            { // 30
+                text: "30. 你最终的“理想”是：",
+                options: [
+                    { text: "建立一个绝对公平、充满秩序、没有漏洞的“完美帝国”。", scores: { lawyer: 2 } },
+                    { text: "成为一个“全知全能”的存在，穷尽宇宙的奥秘。", scores: { apprentice: 2, suppliant: 2 } },
+                    { text: "成为一个“幕后导演”，看一场永不落幕的“戏剧”。", scores: { seer: 2 } },
+                    { text: "回归最原始的“生命”状态，自由自在，不受束缚。", scores: { savager: 2, monster: 1 } },
+                    { text: "守护我所爱的一切，让世界充满“光明”和“希望”。", scores: { singer: 2 } }
+                ]
+            }
+        ];
+
+        // ----------------------------------------------------
+        // 5. 动态加载问题 (无改动)
+        // ----------------------------------------------------
+        function loadQuestions() {
+            const container = document.getElementById('quiz-container');
+            let html = '';
+
+            questions.forEach((q, index) => {
+                html += `
+                    <div class="question-block" id="q-block-${index}">
+                        <p class="question-text">${q.text}</p>
+                        <div class="options-container">
+                `;
+                q.options.forEach((opt, optIndex) => {
+                    html += `
+                        <label>
+                            <input type="radio" name="q${index}" value="${optIndex}"> ${opt.text}
+                        </label>
+                    `;
+                });
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        // ----------------------------------------------------
+        // 6. 计算结果 (无改动)
+        // ----------------------------------------------------
+        function calculateResults() {
+            let scores = {};
+            for (const key in pathways) {
+                scores[key] = 0;
+            }
+            let unanswered = [];
+
+            for (let i = 0; i < questions.length; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) {
+                    unanswered.push(i + 1);
+                } else {
+                    const q = questions[i];
+                    const optIndex = parseInt(selected.value);
+                    const optionScores = q.options[optIndex].scores;
+                    for (const pathwayKey in optionScores) {
+                        if (scores.hasOwnProperty(pathwayKey)) {
+                            scores[pathwayKey] += optionScores[pathwayKey];
+                        }
+                    }
+                }
+            }
+
+            if (unanswered.length > 0) {
+                alert(`您还有 ${unanswered.length} 个问题没有回答！\n第一个未答的是：第 ${unanswered[0]} 题。`);
+                document.getElementById(`q-block-${unanswered[0] - 1}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return; 
+            }
+            
+            let percentages = [];
+            for (const key in scores) {
+                const percentage = (scores[key] / totalPossible[key]) * 100;
+                percentages.push({
+                    key: key,
+                    name: pathways[key],
+                    percentage: percentage.toFixed(1)
+                });
+            }
+
+            percentages.sort((a, b) => b.percentage - a.percentage);
+
+            displayResults(percentages);
+        }
+
+        // ----------------------------------------------------
+        // 7. 【V1.1 重大升级】显示结果
+        // ----------------------------------------------------
+        function displayResults(sortedResults) {
+            const introContainer = document.getElementById('intro-container');
+            const quizContainer = document.getElementById('quiz-container');
+            const submitContainer = document.getElementById('submit-container');
+            const resultsContainer = document.getElementById('results-container');
+            const resultLabelEl = document.getElementById('result-label');
+            const resultDescriptionEl = document.getElementById('result-description'); // 【新】
+            const resultListEl = document.getElementById('result-list');
+
+            introContainer.style.display = 'none';
+            quizContainer.style.display = 'none';
+            submitContainer.style.display = 'none';
+
+            // 获取最匹配的途径
+            const topPathway = sortedResults[0];
+
+            // 1. 显示首要标签
+            resultLabelEl.innerText = `您最匹配的途径是：${topPathway.name}`;
+
+            // 2. 【新】显示途径特质描述
+            const description = pathwayDescriptions[topPathway.key] || "未找到该途径的描述。";
+            resultDescriptionEl.innerHTML = `
+                <h3>${topPathway.name} 的特质：</h3>
+                <p>${description}</p>
+            `;
+
+            // 3. 【新】只显示前三名
+            let html = '<h3>您的完整人格画像 (前三名)：</h3>';
+            const topThree = sortedResults.slice(0, 3); // 获取前三个
+
+            topThree.forEach(item => {
+                html += `
+                    <div class="result-list-item">
+                        <div class="result-bar-container">
+                            <div class="result-bar" style="width: ${item.percentage}%;">
+                                <span class="result-bar-text">${item.name}: ${item.percentage}%</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultListEl.innerHTML = html;
+            
+            resultsContainer.style.display = 'block';
+            resultsContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ----------------------------------------------------
+        // 8. 绑定事件 (无改动)
+        // ----------------------------------------------------
+        document.addEventListener('DOMContentLoaded', loadQuestions);
+        document.getElementById('submit-btn').addEventListener('click', calculateResults);
+
+    </script>
+</body>
+</html>
